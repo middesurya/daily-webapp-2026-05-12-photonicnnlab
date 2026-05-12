@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhotonicNNLab - Interactive Photonic Neural Network & Optical Computing Laboratory</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#0a0e1a;--bg2:#111827;--bg3:#1e293b;--bg4:#334155;
+--cyan:#00e5ff;--magenta:#ff00e5;--gold:#ffd700;--green:#00ff88;--red:#ff4444;
+--text:#e2e8f0;--text2:#94a3b8;--text3:#64748b;
+--font:'Segoe UI',system-ui,-apple-system,sans-serif;
+--mono:'Cascadia Code','Fira Code','SF Mono',monospace;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+header{background:linear-gradient(135deg,#0f172a,#1e1b4b);padding:8px 20px;display:flex;align-items:center;gap:16px;border-bottom:1px solid rgba(0,229,255,.15);flex-shrink:0}
+header h1{font-size:18px;font-weight:700;background:linear-gradient(90deg,var(--cyan),var(--magenta));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap}
+header .subtitle{font-size:11px;color:var(--text3);white-space:nowrap}
+nav{display:flex;gap:2px;margin-left:auto;flex-wrap:nowrap}
+nav button{background:transparent;border:1px solid transparent;color:var(--text2);padding:6px 12px;border-radius:6px;cursor:pointer;font-size:11px;font-family:var(--font);transition:all .2s;white-space:nowrap}
+nav button:hover{background:rgba(0,229,255,.08);color:var(--text)}
+nav button.active{background:rgba(0,229,255,.12);border-color:rgba(0,229,255,.3);color:var(--cyan);font-weight:600}
+.module{display:none;flex:1;overflow:hidden;padding:12px}
+.module.active{display:flex;flex-direction:column}
+.module-header{margin-bottom:10px;flex-shrink:0}
+.module-header h2{font-size:16px;font-weight:700;color:var(--cyan);margin-bottom:2px}
+.module-header p{font-size:11px;color:var(--text3);line-height:1.4}
+.module-body{flex:1;display:flex;gap:12px;overflow:hidden}
+.panel{background:var(--bg2);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:12px;overflow-y:auto}
+.panel-left{width:280px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.panel-center{flex:1;display:flex;align-items:center;justify-content:center;position:relative}
+.panel-right{width:260px;flex-shrink:0;display:flex;flex-direction:column;gap:10px}
+.control-group{margin-bottom:8px}
+.control-group label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px;font-weight:600}
+.control-group input[type=range]{width:100%;accent-color:var(--cyan);height:4px}
+.control-group .val{font-size:10px;color:var(--cyan);font-family:var(--mono);float:right;margin-top:-16px}
+.control-group select{width:100%;background:var(--bg3);color:var(--text);border:1px solid var(--bg4);padding:5px 8px;border-radius:5px;font-size:11px;font-family:var(--font)}
+.btn{background:linear-gradient(135deg,rgba(0,229,255,.15),rgba(255,0,229,.1));border:1px solid rgba(0,229,255,.25);color:var(--cyan);padding:7px 14px;border-radius:6px;cursor:pointer;font-size:11px;font-family:var(--font);font-weight:600;transition:all .2s}
+.btn:hover{background:linear-gradient(135deg,rgba(0,229,255,.25),rgba(255,0,229,.2));transform:translateY(-1px)}
+.info-box{background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);border-radius:6px;padding:8px;font-size:10px;color:var(--text2);line-height:1.5}
+.info-box strong{color:var(--cyan)}
+.stat{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:11px}
+.stat .label{color:var(--text3)}
+.stat .value{color:var(--cyan);font-family:var(--mono);font-weight:600}
+canvas{border-radius:8px;background:rgba(0,0,0,.3)}
+.matrix-display{font-family:var(--mono);font-size:9px;background:var(--bg);padding:6px;border-radius:4px;overflow:auto;max-height:120px;line-height:1.6}
+.matrix-display .row{white-space:nowrap}
+.matrix-display .pos{color:var(--cyan)}
+.matrix-display .neg{color:var(--magenta)}
+h3{font-size:12px;color:var(--text);margin-bottom:6px;font-weight:600}
+.tag{display:inline-block;background:rgba(0,229,255,.1);color:var(--cyan);padding:2px 6px;border-radius:3px;font-size:9px;font-weight:600;margin:1px}
+.separator{height:1px;background:rgba(255,255,255,.06);margin:6px 0}
+footer{background:var(--bg2);padding:4px 20px;font-size:9px;color:var(--text3);text-align:center;border-top:1px solid rgba(255,255,255,.04);flex-shrink:0}
+footer a{color:var(--cyan);text-decoration:none}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+<h1>PhotonicNNLab</h1>
+<span class="subtitle">Interactive Photonic Neural Network & Optical Computing Laboratory</span>
+<nav id="nav"></nav>
+</header>
+<div id="mod-mzi" class="module"><div class="module-header"><h2>MZI Matrix Engine</h2><p>Mach-Zehnder Interferometer mesh for optical matrix multiplication. Drag phase shifters to compute unitary transforms at the speed of light.</p></div><div class="module-body"><div class="panel panel-left" id="mzi-controls"></div><div class="panel panel-center"><canvas id="mzi-canvas"></canvas></div><div class="panel panel-right" id="mzi-output"></div></div></div>
+<div id="mod-neuron" class="module"><div class="module-header"><h2>Photonic Neuron Simulator</h2><p>Microring resonator weight banks, balanced photodetection, and optical nonlinear activations. Build photonic neural layers.</p></div><div class="module-body"><div class="panel panel-left" id="neuron-controls"></div><div class="panel panel-center"><canvas id="neuron-canvas"></canvas></div><div class="panel panel-right" id="neuron-output"></div></div></div>
+<div id="mod-cim" class="module"><div class="module-header"><h2>Coherent Ising Machine</h2><p>Optical parametric oscillator network solving combinatorial optimization. Draw graphs, watch OPO pulses converge to spin solutions.</p></div><div class="module-body"><div class="panel panel-left" id="cim-controls"></div><div class="panel panel-center"><canvas id="cim-canvas"></canvas></div><div class="panel panel-right" id="cim-output"></div></div></div>
+<div id="mod-wdm" class="module"><div class="module-header"><h2>WDM Parallel Inference</h2><p>Wavelength-division multiplexing: multiple colors of light carry parallel neural computations through the same photonic circuit.</p></div><div class="module-body"><div class="panel panel-left" id="wdm-controls"></div><div class="panel panel-center"><canvas id="wdm-canvas"></canvas></div><div class="panel panel-right" id="wdm-output"></div></div></div>
+<div id="mod-reservoir" class="module"><div class="module-header"><h2>Optical Reservoir Computer</h2><p>Delay-coupled semiconductor laser reservoir. Nonlinear photonic dynamics create a high-dimensional feature space for time-series prediction.</p></div><div class="module-body"><div class="panel panel-left" id="reservoir-controls"></div><div class="panel panel-center"><canvas id="reservoir-canvas"></canvas></div><div class="panel panel-right" id="reservoir-output"></div></div></div>
+<div id="mod-arena" class="module"><div class="module-header"><h2>Photonic vs Digital Arena</h2><p>Head-to-head comparison of photonic AI accelerators vs electronic GPUs/TPUs. Energy, latency, throughput, and scaling projections.</p></div><div class="module-body"><div class="panel panel-left" id="arena-controls"></div><div class="panel panel-center"><canvas id="arena-canvas"></canvas></div><div class="panel panel-right" id="arena-output"></div></div></div>
+<footer>PhotonicNNLab - Built by <a href="https://github.com/middesurya" target="_blank">Surya Midde</a> | MIT License | May 2026</footer>
+</div>
+<script>
+"use strict";
+// === NAV ===
+const MODULES=[{id:'mzi',name:'MZI Matrix',icon:'⬡'},{id:'neuron',name:'Photonic Neuron',icon:'◎'},{id:'cim',name:'Coherent Ising',icon:'◉'},{id:'wdm',name:'WDM Inference',icon:'≋'},{id:'reservoir',name:'Optical Reservoir',icon:'◈'},{id:'arena',name:'Photonic vs Digital',icon:'⚔'}];
+let activeModule='mzi';
+const nav=document.getElementById('nav');
+const moduleInits={};
+MODULES.forEach(m=>{const b=document.createElement('button');b.textContent=m.icon+' '+m.name;b.dataset.mod=m.id;b.onclick=()=>switchModule(m.id);if(m.id===activeModule)b.classList.add('active');nav.appendChild(b)});
+function switchModule(id){activeModule=id;document.querySelectorAll('.module').forEach(el=>el.classList.remove('active'));document.getElementById('mod-'+id).classList.add('active');document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.mod===id));resizeCanvases();if(moduleInits[id])moduleInits[id]()}
+function resizeCanvases(){document.querySelectorAll('.panel-center').forEach(pc=>{const c=pc.querySelector('canvas');if(c){c.width=pc.clientWidth-24;c.height=pc.clientHeight-24}})}
+
+// === COMPLEX MATH ===
+const C={mul:(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],add:(a,b)=>[a[0]+b[0],a[1]+b[1]],scale:(a,s)=>[a[0]*s,a[1]*s],abs:a=>Math.sqrt(a[0]*a[0]+a[1]*a[1]),exp:t=>[Math.cos(t),Math.sin(t)],conj:a=>[a[0],-a[1]]};
+function matMul(A,B,n){const R=Array.from({length:n},()=>Array.from({length:n},()=>[0,0]));for(let i=0;i<n;i++)for(let j=0;j<n;j++)for(let k=0;k<n;k++)R[i][j]=C.add(R[i][j],C.mul(A[i][k],B[k][j]));return R}
+function identityMatrix(n){return Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?[1,0]:[0,0]))}
+
+// ======== MODULE 1: MZI Matrix Engine ========
+(function(){
+let N=4,scheme='clements',phases=[],inputVec=[];
+function init(){generatePhases();generateInput();buildControls();buildOutput();draw()}
+function generatePhases(){const nMZI=N*(N-1)/2;phases=Array.from({length:nMZI},()=>({theta:Math.random()*Math.PI,phi:Math.random()*2*Math.PI}))}
+function generateInput(){inputVec=Array.from({length:N},()=>{const a=Math.random()*0.8+0.2,p=Math.random()*2*Math.PI;return C.scale(C.exp(p),a)});const norm=Math.sqrt(inputVec.reduce((s,v)=>s+C.abs(v)**2,0));inputVec=inputVec.map(v=>C.scale(v,1/norm))}
+function computeU(){let U=identityMatrix(N);let idx=0;const apply=(row,theta,phi)=>{const ct=Math.cos(theta/2),st=Math.sin(theta/2),ep=C.exp(phi);let T=identityMatrix(N);T[row][row]=C.mul(ep,[ct,0]);T[row][row+1]=C.mul(ep,[0,st]);T[row+1][row]=[0,st];T[row+1][row+1]=[ct,0];U=matMul(T,U,N)};if(scheme==='clements'){for(let col=0;col<N-1;col++){const sr=col%2===0?0:1;for(let row=sr;row<N-1;row+=2){if(idx>=phases.length)break;apply(row,phases[idx].theta,phases[idx].phi);idx++}}}else{for(let col=0;col<N-1;col++)for(let row=N-1;row>col;row--){if(idx>=phases.length)break;apply(row-1,phases[idx].theta,phases[idx].phi);idx++}}return U}
+function computeOut(){const U=computeU();return inputVec.map((_,i)=>{let s=[0,0];for(let j=0;j<N;j++)s=C.add(s,C.mul(U[i][j],inputVec[j]));return s})}
+function buildControls(){const el=document.getElementById('mzi-controls');let h='<h3>Configuration</h3><div class="control-group"><label>Matrix Size (N)</label><select id="mzi-n">'+[3,4,5,6].map(n=>'<option value="'+n+'"'+(n===N?' selected':'')+'>'+n+'x'+n+'</option>').join('')+'</select></div><div class="control-group"><label>Decomposition</label><select id="mzi-scheme"><option value="clements"'+(scheme==='clements'?' selected':'')+'>Clements (Rectangular)</option><option value="reck"'+(scheme==='reck'?' selected':'')+'>Reck (Triangular)</option></select></div><div class="separator"></div><h3>Phase Shifters</h3><div style="max-height:200px;overflow-y:auto">';
+phases.forEach((p,i)=>{h+='<div class="control-group"><label>MZI '+(i+1)+' θ <span class="val" id="tv'+i+'">'+(p.theta/Math.PI).toFixed(2)+'π</span></label><input type="range" min="0" max="3142" value="'+(p.theta*1000|0)+'" data-i="'+i+'" data-p="theta" class="mph"><label>MZI '+(i+1)+' φ <span class="val" id="pv'+i+'">'+(p.phi/Math.PI).toFixed(2)+'π</span></label><input type="range" min="0" max="6283" value="'+(p.phi*1000|0)+'" data-i="'+i+'" data-p="phi" class="mph"></div>'});
+h+='</div><div class="separator"></div><button class="btn" id="mzi-rand">Randomize Phases</button><button class="btn" id="mzi-newi" style="margin-top:4px">New Input Vector</button><div class="separator"></div><div class="info-box"><strong>How it works:</strong> Each MZI is a 2x2 beam splitter with tunable phase shifts θ (splitting ratio) and φ (relative phase). A mesh of N(N-1)/2 MZIs implements any NxN unitary matrix, enabling optical matrix multiplication at ~0.5 ns.</div>';
+el.innerHTML=h;
+document.getElementById('mzi-n').onchange=e=>{N=+e.target.value;init()};
+document.getElementById('mzi-scheme').onchange=e=>{scheme=e.target.value;buildOutput();draw()};
+document.getElementById('mzi-rand').onclick=()=>{generatePhases();buildControls();buildOutput();draw()};
+document.getElementById('mzi-newi').onclick=()=>{generateInput();buildOutput();draw()};
+el.querySelectorAll('.mph').forEach(inp=>{inp.oninput=e=>{const i=+e.target.dataset.i,p=e.target.dataset.p;phases[i][p]=+e.target.value/1000;document.getElementById((p==='theta'?'tv':'pv')+i).textContent=(phases[i][p]/Math.PI).toFixed(2)+'π';buildOutput();draw()}})}
+function buildOutput(){const U=computeU(),out=computeOut(),el=document.getElementById('mzi-output');let h='<h3>Unitary Matrix U</h3><div class="matrix-display">';
+for(let i=0;i<N;i++){h+='<div class="row">[';for(let j=0;j<N;j++){const re=U[i][j][0],im=U[i][j][1];h+='<span class="'+(re>=0?'pos':'neg')+'">'+(re>=0?' ':'')+re.toFixed(2)+(im>=0?'+':'')+im.toFixed(2)+'i</span>';if(j<N-1)h+=' '}h+=']</div>'}h+='</div>';
+const UdU=matMul(Array.from({length:N},(_,i)=>Array.from({length:N},(_,j)=>C.conj(U[j][i]))),U,N);let ue=0;for(let i=0;i<N;i++)for(let j=0;j<N;j++)ue+=(C.abs(UdU[i][j])-(i===j?1:0))**2;ue=Math.sqrt(ue/(N*N));
+h+='<div class="separator"></div><h3>Stats</h3><div class="stat"><span class="label">MZI Count</span><span class="value">'+phases.length+'</span></div><div class="stat"><span class="label">Unitarity Err</span><span class="value" style="color:'+(ue<0.01?'var(--green)':'var(--red)')+'">'+ue.toExponential(2)+'</span></div><div class="separator"></div><h3>Input → Output</h3>';
+for(let i=0;i<N;i++)h+='<div class="stat"><span class="label">Port '+(i+1)+'</span><span class="value">'+C.abs(inputVec[i]).toFixed(3)+' → '+C.abs(out[i]).toFixed(3)+'</span></div>';
+const pIn=inputVec.reduce((s,v)=>s+C.abs(v)**2,0),pOut=out.reduce((s,v)=>s+C.abs(v)**2,0);
+h+='<div class="separator"></div><div class="stat"><span class="label">Power In</span><span class="value">'+pIn.toFixed(4)+'</span></div><div class="stat"><span class="label">Power Out</span><span class="value" style="color:'+(Math.abs(pIn-pOut)<0.01?'var(--green)':'var(--red)')+'">'+pOut.toFixed(4)+'</span></div>';
+el.innerHTML=h}
+function draw(){const canvas=document.getElementById('mzi-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);const out=computeOut(),mg=40,sp=(H-2*mg)/(N-1||1);
+for(let i=0;i<N;i++){const y=mg+i*sp,iA=C.abs(inputVec[i]),oA=C.abs(out[i]);const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(0,229,255,'+(0.2+iA*0.8)+')');g.addColorStop(1,'rgba(255,0,229,'+(0.2+oA*0.8)+')');ctx.strokeStyle=g;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mg-20,y);ctx.lineTo(W-mg+20,y);ctx.stroke()}
+let idx=0;const nC=N-1,cW=(W-2*mg)/(nC+1);
+for(let col=0;col<nC;col++){const sr=scheme==='clements'?(col%2===0?0:1):0,mx=scheme==='clements'?N-1:N-1-col,x=mg+(col+1)*cW;
+for(let row=sr;row<mx;row+=(scheme==='clements'?2:1)){if(idx>=phases.length)break;const{theta,phi}=phases[idx],y1=mg+row*sp,y2=mg+(row+1)*sp,yc=(y1+y2)/2,bw=50,bh=sp*0.7;
+ctx.fillStyle='rgba(0,229,255,'+(0.05+0.1*(theta/Math.PI))+')';ctx.strokeStyle='rgba(0,229,255,'+(0.3+0.4*(theta/Math.PI))+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x-bw/2,yc-bh/2,bw,bh,6);ctx.fill();ctx.stroke();
+ctx.strokeStyle='rgba(255,0,229,0.4)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x-bw/2,y1);ctx.lineTo(x-bw/4,yc-bh/4);ctx.lineTo(x+bw/4,yc-bh/4);ctx.lineTo(x+bw/2,y1);ctx.stroke();ctx.beginPath();ctx.moveTo(x-bw/2,y2);ctx.lineTo(x-bw/4,yc+bh/4);ctx.lineTo(x+bw/4,yc+bh/4);ctx.lineTo(x+bw/2,y2);ctx.stroke();
+ctx.fillStyle='rgba(255,255,255,0.8)';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('θ='+(theta/Math.PI).toFixed(1)+'π',x,yc-2);ctx.fillStyle='rgba(255,0,229,0.7)';ctx.fillText('φ='+(phi/Math.PI).toFixed(1)+'π',x,yc+10);
+if(theta>Math.PI*0.3){ctx.save();ctx.shadowColor='rgba(0,229,255,0.5)';ctx.shadowBlur=10*theta/Math.PI;ctx.fillStyle='rgba(0,229,255,0.3)';ctx.beginPath();ctx.arc(x,yc,3,0,Math.PI*2);ctx.fill();ctx.restore()}idx++}}
+ctx.font='bold 11px monospace';ctx.textAlign='right';for(let i=0;i<N;i++){const y=mg+i*sp;ctx.fillStyle='rgba(0,229,255,'+(0.5+C.abs(inputVec[i])*0.5)+')';ctx.fillText(C.abs(inputVec[i]).toFixed(2),mg-25,y+4)}
+ctx.textAlign='left';for(let i=0;i<N;i++){const y=mg+i*sp;ctx.fillStyle='rgba(255,0,229,'+(0.5+C.abs(out[i])*0.5)+')';ctx.fillText(C.abs(out[i]).toFixed(2),W-mg+25,y+4)}
+ctx.fillStyle='rgba(0,229,255,0.5)';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('INPUT',mg-20,mg-15);ctx.fillStyle='rgba(255,0,229,0.5)';ctx.fillText('OUTPUT',W-mg+20,mg-15)}
+moduleInits.mzi=init})();
+
+// ======== MODULE 2: Photonic Neuron ========
+(function(){
+let nI=4,ws=[],bp=0,aType='saturable',iP=[];
+function init(){ws=Array.from({length:nI},()=>Math.random()*2-1);iP=Array.from({length:nI},()=>Math.random()*0.8+0.2);bp=Math.random()*Math.PI;buildC();buildO();drawN()}
+function act(x){if(aType==='saturable')return x/(1+Math.abs(x)*2);if(aType==='mzm')return Math.sin(x*Math.PI/2)**2;return 1/(1+Math.exp(-x*4))}
+function comp(){let s=0;for(let i=0;i<nI;i++)s+=iP[i]*ws[i];s+=bp*0.1;return{pre:s,post:act(s),contrib:iP.map((p,i)=>p*ws[i])}}
+function buildC(){const el=document.getElementById('neuron-controls');let h='<h3>Configuration</h3><div class="control-group"><label>Inputs</label><select id="nn-n">'+[2,3,4,5,6,8].map(n=>'<option value="'+n+'"'+(n===nI?' selected':'')+'>'+n+' inputs</option>').join('')+'</select></div><div class="control-group"><label>Activation</label><select id="nn-act"><option value="saturable"'+(aType==='saturable'?' selected':'')+'>Saturable Absorber</option><option value="mzm"'+(aType==='mzm'?' selected':'')+'>MZM Transfer</option><option value="sigmoid"'+(aType==='sigmoid'?' selected':'')+'>Electro-Optic Sigmoid</option></select></div><div class="separator"></div><h3>MRR Weights</h3><div style="max-height:180px;overflow-y:auto">';
+for(let i=0;i<nI;i++)h+='<div class="control-group"><label>w'+(i+1)+' <span class="val" id="nwv'+i+'">'+ws[i].toFixed(2)+'</span></label><input type="range" min="-1000" max="1000" value="'+(ws[i]*1000|0)+'" data-i="'+i+'" class="nw"></div>';
+h+='</div><div class="separator"></div><h3>Input Powers</h3><div style="max-height:120px;overflow-y:auto">';
+for(let i=0;i<nI;i++)h+='<div class="control-group"><label>P'+(i+1)+' <span class="val" id="npv'+i+'">'+iP[i].toFixed(2)+'</span></label><input type="range" min="0" max="1000" value="'+(iP[i]*1000|0)+'" data-i="'+i+'" class="np"></div>';
+h+='</div><div class="separator"></div><button class="btn" id="nn-rand">Randomize</button><div class="separator"></div><div class="info-box"><strong>Microring Resonators (MRRs)</strong> act as tunable weights. Light couples into a ring proportional to coupling coefficient κ. Balanced photodetection enables bipolar weights. The optical nonlinearity provides the activation function.</div>';
+el.innerHTML=h;
+document.getElementById('nn-n').onchange=e=>{nI=+e.target.value;init()};
+document.getElementById('nn-act').onchange=e=>{aType=e.target.value;buildO();drawN()};
+document.getElementById('nn-rand').onclick=init;
+el.querySelectorAll('.nw').forEach(inp=>{inp.oninput=e=>{const i=+e.target.dataset.i;ws[i]=+e.target.value/1000;document.getElementById('nwv'+i).textContent=ws[i].toFixed(2);buildO();drawN()}});
+el.querySelectorAll('.np').forEach(inp=>{inp.oninput=e=>{const i=+e.target.dataset.i;iP[i]=+e.target.value/1000;document.getElementById('npv'+i).textContent=iP[i].toFixed(2);buildO();drawN()}})}
+function buildO(){const{pre,post,contrib}=comp(),el=document.getElementById('neuron-output');let h='<h3>Output</h3><div class="stat"><span class="label">Weighted Sum</span><span class="value">'+pre.toFixed(4)+'</span></div><div class="stat"><span class="label">Activation</span><span class="value" style="color:var(--green)">'+post.toFixed(4)+'</span></div><div class="stat"><span class="label">Type</span><span class="value">'+aType+'</span></div><div class="separator"></div><h3>Contributions</h3>';
+contrib.forEach((c,i)=>{h+='<div class="stat"><span class="label">P'+(i+1)+'·w'+(i+1)+'</span><span class="value" style="color:'+(c>=0?'var(--cyan)':'var(--magenta)')+'">'+c.toFixed(4)+'</span></div>'});
+h+='<div class="separator"></div><h3>Activation Curve</h3><canvas id="act-plot" width="220" height="100" style="background:rgba(0,0,0,.3);border-radius:4px;width:100%"></canvas>';
+el.innerHTML=h;
+setTimeout(()=>{const pc=document.getElementById('act-plot');if(!pc)return;const x2=pc.getContext('2d');x2.clearRect(0,0,220,100);x2.strokeStyle='rgba(255,255,255,0.15)';x2.beginPath();x2.moveTo(110,0);x2.lineTo(110,100);x2.stroke();x2.beginPath();x2.moveTo(0,50);x2.lineTo(220,50);x2.stroke();x2.strokeStyle='rgba(0,229,255,0.8)';x2.lineWidth=2;x2.beginPath();for(let px=0;px<220;px++){const xv=(px-110)/40,y=50-act(xv)*45;px===0?x2.moveTo(px,y):x2.lineTo(px,y)}x2.stroke();const ox=110+pre*40,oy=50-post*45;x2.fillStyle='var(--gold)';x2.beginPath();x2.arc(ox,oy,4,0,Math.PI*2);x2.fill()},50)}
+function drawN(){const canvas=document.getElementById('neuron-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);const{pre,post,contrib}=comp(),cx=W/2,cy=H/2,iX=60,rX=W*0.35,sX=W*0.55,aX=W*0.7,oX=W-60,sp=Math.min(50,(H-80)/nI),sY=cy-(nI-1)*sp/2;
+for(let i=0;i<nI;i++){const y=sY+i*sp,pw=iP[i];ctx.strokeStyle='rgba(0,229,255,'+(0.3+pw*0.7)+')';ctx.lineWidth=2+pw*2;ctx.beginPath();ctx.moveTo(iX-30,y);ctx.lineTo(rX-30,y);ctx.stroke();
+const rR=12,w=Math.abs(ws[i]);ctx.strokeStyle=ws[i]>=0?'rgba(0,229,255,'+(0.3+w*0.7)+')':'rgba(255,0,229,'+(0.3+w*0.7)+')';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(rX,y-rR-3,rR,0,Math.PI*2);ctx.stroke();
+if(w>0.3){ctx.save();ctx.shadowColor=ws[i]>=0?'rgba(0,229,255,0.6)':'rgba(255,0,229,0.6)';ctx.shadowBlur=w*15;ctx.fillStyle=ws[i]>=0?'rgba(0,229,255,0.8)':'rgba(255,0,229,0.8)';ctx.beginPath();ctx.arc(rX,y-3,2,0,Math.PI*2);ctx.fill();ctx.restore()}
+ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('κ='+ws[i].toFixed(2),rX,y-rR*2-8);
+const cA=Math.abs(contrib[i]);ctx.strokeStyle=contrib[i]>=0?'rgba(0,229,255,'+(0.2+cA)+')':'rgba(255,0,229,'+(0.2+cA)+')';ctx.lineWidth=1+cA*3;ctx.beginPath();ctx.moveTo(rX+30,y);ctx.lineTo(sX-20,cy);ctx.stroke();
+ctx.fillStyle='rgba(0,229,255,'+(0.5+pw*0.5)+')';ctx.font='bold 10px monospace';ctx.textAlign='right';ctx.fillText('P='+pw.toFixed(2),iX-35,y+4)}
+ctx.fillStyle='rgba(0,229,255,'+(0.1+Math.abs(pre)*0.15)+')';ctx.strokeStyle='rgba(0,229,255,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sX,cy,22,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 16px serif';ctx.textAlign='center';ctx.fillText('Σ',sX,cy+6);
+ctx.strokeStyle='rgba(255,215,0,'+(0.3+Math.min(Math.abs(pre)*0.5,0.7))+')';ctx.lineWidth=2+Math.abs(pre);ctx.beginPath();ctx.moveTo(sX+22,cy);ctx.lineTo(aX-22,cy);ctx.stroke();
+ctx.fillStyle='rgba(255,0,229,0.08)';ctx.strokeStyle='rgba(255,0,229,0.5)';ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(aX-22,cy-22,44,44,8);ctx.fill();ctx.stroke();ctx.strokeStyle='rgba(255,0,229,0.8)';ctx.lineWidth=1.5;ctx.beginPath();for(let px=-18;px<=18;px++){const xv=px/12,yv=cy-act(xv)*16;px===-18?ctx.moveTo(aX+px,yv):ctx.lineTo(aX+px,yv)}ctx.stroke();ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='8px sans-serif';ctx.fillText('f(x)',aX,cy+32);
+ctx.strokeStyle='rgba(0,255,136,'+(0.3+post*0.7)+')';ctx.lineWidth=2+post*3;ctx.beginPath();ctx.moveTo(aX+22,cy);ctx.lineTo(oX+30,cy);ctx.stroke();
+ctx.fillStyle='rgba(0,255,136,0.2)';ctx.strokeStyle='rgba(0,255,136,0.6)';ctx.beginPath();ctx.moveTo(oX-5,cy-10);ctx.lineTo(oX+10,cy);ctx.lineTo(oX-5,cy+10);ctx.closePath();ctx.fill();ctx.stroke();
+ctx.fillStyle='rgba(0,255,136,'+(0.5+post*0.5)+')';ctx.font='bold 12px monospace';ctx.textAlign='left';ctx.fillText('out='+post.toFixed(3),oX+15,cy+5)}
+moduleInits.neuron=init})();
+
+// ======== MODULE 3: Coherent Ising Machine ========
+(function(){
+let nodes=[],edges=[],spins=[],oA=[],pr=0,maxR=200,pump=1.5,coup=0.3,running=false,aF,hist=[],gType='random',nN=8;
+function init(){cancelAnimationFrame(aF);running=false;genGraph();resetOPO();buildC();buildO();draw()}
+function genGraph(){nodes=[];edges=[];const R=120;for(let i=0;i<nN;i++){const a=(2*Math.PI*i)/nN-Math.PI/2;nodes.push({x:Math.cos(a)*R,y:Math.sin(a)*R})}
+if(gType==='random'){for(let i=0;i<nN;i++)for(let j=i+1;j<nN;j++)if(Math.random()<0.4)edges.push({i,j,w:Math.random()>0.5?1:-1})}
+else if(gType==='complete'){for(let i=0;i<nN;i++)for(let j=i+1;j<nN;j++)edges.push({i,j,w:1})}
+else if(gType==='cycle'){for(let i=0;i<nN;i++)edges.push({i,j:(i+1)%nN,w:1})}
+else if(gType==='petersen'){nN=10;nodes=[];for(let i=0;i<5;i++){const a=(2*Math.PI*i)/5-Math.PI/2;nodes.push({x:Math.cos(a)*R,y:Math.sin(a)*R})}for(let i=0;i<5;i++){const a=(2*Math.PI*i)/5-Math.PI/2;nodes.push({x:Math.cos(a)*R*0.5,y:Math.sin(a)*R*0.5})}edges=[];for(let i=0;i<5;i++){edges.push({i,j:(i+1)%5,w:1});edges.push({i,j:i+5,w:1})}edges.push({i:5,j:7,w:1},{i:6,j:8,w:1},{i:7,j:9,w:1},{i:8,j:5,w:1},{i:9,j:6,w:1})}
+if(edges.length===0)for(let i=0;i<nN-1;i++)edges.push({i,j:i+1,w:1})}
+function resetOPO(){spins=Array(nN).fill(0);oA=Array.from({length:nN},()=>(Math.random()-0.5)*0.01);pr=0;hist=[oA.slice()]}
+function step(){const nw=oA.slice();for(let i=0;i<nN;i++){let ct=0;for(const e of edges){if(e.i===i)ct+=e.w*oA[e.j];if(e.j===i)ct+=e.w*oA[e.i]}const a=oA[i];nw[i]=a+((pump-1)*a-a*a*a+coup*ct)*0.05+(Math.random()-0.5)*0.02}oA=nw;spins=oA.map(a=>a>0?1:-1);pr++;if(pr%3===0)hist.push(oA.slice())}
+function energy(){let E=0;for(const e of edges)E-=e.w*spins[e.i]*spins[e.j];return E}
+function maxCut(){let c=0;for(const e of edges)if(spins[e.i]!==spins[e.j])c++;return c}
+function run(){if(!running)return;for(let i=0;i<3;i++)step();draw();buildO();if(pr<maxR&&running)aF=requestAnimationFrame(run);else running=false}
+function buildC(){const el=document.getElementById('cim-controls');let h='<h3>Graph</h3><div class="control-group"><label>Type</label><select id="cim-g"><option value="random"'+(gType==='random'?' selected':'')+'>Random (Erdos-Renyi)</option><option value="complete"'+(gType==='complete'?' selected':'')+'>Complete</option><option value="cycle"'+(gType==='cycle'?' selected':'')+'>Cycle</option><option value="petersen"'+(gType==='petersen'?' selected':'')+'>Petersen</option></select></div><div class="control-group"><label>Nodes: <span class="val" id="cnnv">'+nN+'</span></label><input type="range" min="4" max="16" value="'+nN+'" id="cim-nn"></div><div class="separator"></div><h3>OPO Parameters</h3><div class="control-group"><label>Pump (p): <span class="val" id="cpv">'+pump.toFixed(1)+'</span></label><input type="range" min="500" max="3000" value="'+(pump*1000|0)+'" id="cim-p"></div><div class="control-group"><label>Coupling (J): <span class="val" id="ccv">'+coup.toFixed(2)+'</span></label><input type="range" min="10" max="1000" value="'+(coup*1000|0)+'" id="cim-c"></div><div class="separator"></div><button class="btn" id="cim-run">Run CIM</button><button class="btn" id="cim-rst" style="margin-top:4px">Reset</button><button class="btn" id="cim-ng" style="margin-top:4px">New Graph</button><div class="separator"></div><div class="info-box"><strong>Coherent Ising Machine:</strong> A network of OPOs in a fiber ring. Above pump threshold, each pulse bifurcates to +/- amplitude encoding Ising spins. Mutual coupling drives the system toward ground state, solving MAX-CUT optically.</div>';
+el.innerHTML=h;
+document.getElementById('cim-g').onchange=e=>{gType=e.target.value;init()};
+document.getElementById('cim-nn').oninput=e=>{nN=+e.target.value;document.getElementById('cnnv').textContent=nN};
+document.getElementById('cim-nn').onchange=()=>init();
+document.getElementById('cim-p').oninput=e=>{pump=+e.target.value/1000;document.getElementById('cpv').textContent=pump.toFixed(1)};
+document.getElementById('cim-c').oninput=e=>{coup=+e.target.value/1000;document.getElementById('ccv').textContent=coup.toFixed(2)};
+document.getElementById('cim-run').onclick=()=>{running=true;run()};
+document.getElementById('cim-rst').onclick=()=>{running=false;resetOPO();draw();buildO()};
+document.getElementById('cim-ng').onclick=init}
+function buildO(){const el=document.getElementById('cim-output'),E=energy(),mc=maxCut();let h='<h3>Solution</h3><div class="stat"><span class="label">Round</span><span class="value">'+pr+'/'+maxR+'</span></div><div class="stat"><span class="label">Energy</span><span class="value" style="color:var(--cyan)">'+E.toFixed(1)+'</span></div><div class="stat"><span class="label">MAX-CUT</span><span class="value" style="color:var(--green)">'+mc+'/'+edges.length+'</span></div><div class="separator"></div><h3>Spins</h3>';
+for(let i=0;i<nN;i++){const a=oA[i]||0;h+='<div class="stat"><span class="label">OPO '+(i+1)+'</span><span class="value" style="color:'+(spins[i]>0?'var(--cyan)':'var(--magenta)')+'">'+( spins[i]>0?'+1':'-1')+' ('+a.toFixed(3)+')</span></div>'}
+h+='<div class="separator"></div><h3>Amplitude History</h3><canvas id="cim-hist" width="220" height="100" style="background:rgba(0,0,0,.3);border-radius:4px;width:100%"></canvas>';
+el.innerHTML=h;
+setTimeout(()=>{const hc=document.getElementById('cim-hist');if(!hc||hist.length<2)return;const x=hc.getContext('2d');x.clearRect(0,0,220,100);x.strokeStyle='rgba(255,255,255,0.1)';x.beginPath();x.moveTo(0,50);x.lineTo(220,50);x.stroke();
+const cols=['#00e5ff','#ff00e5','#ffd700','#00ff88','#ff4444','#44aaff','#ff8844','#aa44ff','#44ffaa','#ff44aa','#aaff44','#44aaff','#ffaa44','#4444ff','#ff4488','#88ff44'];
+for(let n=0;n<nN;n++){x.strokeStyle=cols[n%cols.length];x.lineWidth=1;x.beginPath();for(let t=0;t<hist.length;t++){const px=(t/(hist.length-1))*220,py=50-(hist[t][n]||0)*25;t===0?x.moveTo(px,py):x.lineTo(px,py)}x.stroke()}},50)}
+function draw(){const canvas=document.getElementById('cim-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);const cx=W/2,cy=H/2,sc=Math.min(W,H)/320;
+ctx.strokeStyle='rgba(255,215,0,0.1)';ctx.lineWidth=30*sc;ctx.beginPath();ctx.arc(cx,cy,140*sc,0,Math.PI*2);ctx.stroke();
+for(const e of edges){const n1=nodes[e.i],n2=nodes[e.j],cut=spins[e.i]!==spins[e.j];ctx.strokeStyle=cut?'rgba(255,0,229,0.5)':'rgba(255,255,255,0.1)';ctx.lineWidth=cut?2:1;ctx.setLineDash(e.w<0?[4,4]:[]);ctx.beginPath();ctx.moveTo(cx+n1.x*sc,cy+n1.y*sc);ctx.lineTo(cx+n2.x*sc,cy+n2.y*sc);ctx.stroke()}ctx.setLineDash([]);
+for(let i=0;i<nN;i++){const n=nodes[i],x=cx+n.x*sc,y=cy+n.y*sc,amp=Math.abs(oA[i]||0),sp=spins[i],r=14*sc+amp*8*sc;
+ctx.save();ctx.shadowColor=sp>0?'rgba(0,229,255,0.6)':'rgba(255,0,229,0.6)';ctx.shadowBlur=amp*20;ctx.fillStyle=sp>0?'rgba(0,229,255,'+(0.15+amp*0.5)+')':'rgba(255,0,229,'+(0.15+amp*0.5)+')';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+ctx.strokeStyle=sp>0?'rgba(0,229,255,0.8)':'rgba(255,0,229,0.8)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle='#fff';ctx.font='bold '+(10*sc)+'px monospace';ctx.textAlign='center';ctx.fillText(''+(i+1),x,y+4*sc);ctx.font=(8*sc)+'px monospace';ctx.fillStyle=sp>0?'rgba(0,229,255,0.8)':'rgba(255,0,229,0.8)';ctx.fillText(sp>0?'+1':'-1',x,y+14*sc)}
+ctx.fillStyle='rgba(255,215,0,0.4)';ctx.font='11px sans-serif';ctx.textAlign='center';ctx.fillText('Pump Round: '+pr,cx,cy-155*sc);ctx.fillText('Energy: '+energy().toFixed(1)+' | Cut: '+maxCut()+'/'+edges.length,cx,cy+160*sc)}
+moduleInits.cim=init})();
+
+// ======== MODULE 4: WDM Parallel Inference ========
+(function(){
+let nCh=4,nI=4,wls=[],iD=[],ws=[];
+function init(){wls=Array.from({length:nCh},(_,i)=>1530+i*10);iD=Array.from({length:nCh},()=>Array.from({length:nI},()=>Math.random()));ws=Array.from({length:nI},()=>Math.random()*2-1);buildC();buildO();draw()}
+function comp(){return iD.map(ch=>ch.reduce((s,v,i)=>s+v*ws[i],0))}
+function wlColor(nm){const t=(nm-1530)/40;return'rgb('+Math.round(255*(1-t)*0.8+100*t)+','+Math.round(80+t*100)+','+Math.round(255*t*0.8+100*(1-t))+')'}
+function buildC(){const el=document.getElementById('wdm-controls');let h='<h3>WDM Config</h3><div class="control-group"><label>Channels</label><select id="wdm-ch">'+[2,3,4,6,8].map(n=>'<option value="'+n+'"'+(n===nCh?' selected':'')+'>'+n+' channels</option>').join('')+'</select></div><div class="control-group"><label>Inputs/Channel</label><select id="wdm-ni">'+[2,3,4,6].map(n=>'<option value="'+n+'"'+(n===nI?' selected':'')+'>'+n+' inputs</option>').join('')+'</select></div><div class="separator"></div><h3>Shared Weights</h3>';
+for(let i=0;i<nI;i++)h+='<div class="control-group"><label>w'+(i+1)+' <span class="val" id="wwv'+i+'">'+ws[i].toFixed(2)+'</span></label><input type="range" min="-1000" max="1000" value="'+(ws[i]*1000|0)+'" data-i="'+i+'" class="ww"></div>';
+h+='<div class="separator"></div><button class="btn" id="wdm-rand">Randomize</button><div class="separator"></div><div class="info-box"><strong>WDM Parallelism:</strong> Multiple wavelengths travel through the same waveguide simultaneously. MRR weight banks are tuned to specific resonant wavelengths. A single photodetector integrates all wavelengths, computing k dot products in parallel.</div>';
+el.innerHTML=h;
+document.getElementById('wdm-ch').onchange=e=>{nCh=+e.target.value;init()};
+document.getElementById('wdm-ni').onchange=e=>{nI=+e.target.value;init()};
+document.getElementById('wdm-rand').onclick=init;
+el.querySelectorAll('.ww').forEach(inp=>{inp.oninput=e=>{const i=+e.target.dataset.i;ws[i]=+e.target.value/1000;document.getElementById('wwv'+i).textContent=ws[i].toFixed(2);buildO();draw()}})}
+function buildO(){const outs=comp(),el=document.getElementById('wdm-output');let h='<h3>Channel Outputs</h3>';
+for(let c=0;c<nCh;c++){const col=wlColor(wls[c]);h+='<div class="stat"><span class="label" style="color:'+col+'">λ'+(c+1)+'='+wls[c]+'nm</span><span class="value">'+outs[c].toFixed(4)+'</span></div>'}
+h+='<div class="separator"></div><h3>Throughput</h3><div class="stat"><span class="label">Parallel MACs</span><span class="value" style="color:var(--green)">'+(nCh*nI)+'</span></div><div class="stat"><span class="label">WDM Speedup</span><span class="value" style="color:var(--gold)">'+nCh+'x</span></div><div class="stat"><span class="label">Band</span><span class="value">C-Band</span></div>';
+h+='<div class="separator"></div><h3>Spectrum</h3><canvas id="wdm-sp" width="220" height="80" style="background:rgba(0,0,0,.3);border-radius:4px;width:100%"></canvas>';
+el.innerHTML=h;
+setTimeout(()=>{const sc=document.getElementById('wdm-sp');if(!sc)return;const x=sc.getContext('2d');x.clearRect(0,0,220,80);
+for(let c=0;c<nCh;c++){const col=wlColor(wls[c]),cx=20+(c/(nCh-1||1))*180,amp=Math.abs(outs[c]);x.strokeStyle=col;x.lineWidth=2;x.beginPath();for(let px=-30;px<=30;px++){const ly=70-amp*50/(1+(px/5)**2);px===-30?x.moveTo(cx+px,ly):x.lineTo(cx+px,ly)}x.stroke();x.fillStyle=col;x.font='8px monospace';x.textAlign='center';x.fillText(''+wls[c],cx,78)}},50)}
+function draw(){const canvas=document.getElementById('wdm-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);const outs=comp(),mg=50,mX=mg+50,wsX=mX+40,weX=W-mg-100,dX=weX+10,chSp=(H-2*mg)/(nCh-1||1);
+ctx.fillStyle='rgba(0,229,255,0.06)';ctx.strokeStyle='rgba(0,229,255,0.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(mX-20,mg-20);ctx.lineTo(mX+20,H/2-30);ctx.lineTo(mX+20,H/2+30);ctx.lineTo(mX-20,H-mg+20);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText('MUX',mX,H/2+4);
+for(let c=0;c<nCh;c++){const col=wlColor(wls[c]),off=(c-nCh/2)*1.5;ctx.strokeStyle=col;ctx.globalAlpha=0.4;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(mX+20,H/2+off);ctx.lineTo(dX-20,H/2+off);ctx.stroke();ctx.globalAlpha=1}
+for(let c=0;c<nCh;c++){const y=mg+c*chSp,col=wlColor(wls[c]);ctx.strokeStyle=col;ctx.lineWidth=2;ctx.globalAlpha=0.7;ctx.beginPath();ctx.moveTo(mg-30,y);ctx.lineTo(mX-20,y);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=col;ctx.font='9px monospace';ctx.textAlign='right';ctx.fillText('λ'+(c+1),mg-35,y+4)}
+const rSp=(weX-wsX)/(nI+1);for(let r=0;r<nI;r++){const rx=wsX+(r+1)*rSp;for(let c=0;c<nCh;c++){const col=wlColor(wls[c]),w=Math.abs(ws[r]),rR=8+c*2;ctx.strokeStyle=col;ctx.globalAlpha=0.2+w*0.5;ctx.lineWidth=1;ctx.beginPath();ctx.arc(rx,H/2-20-c*5,rR,0,Math.PI*2);ctx.stroke()}ctx.globalAlpha=1;ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='9px monospace';ctx.textAlign='center';ctx.fillText('w'+(r+1)+'='+ws[r].toFixed(1),rx,H/2+30)}
+ctx.fillStyle='rgba(255,0,229,0.06)';ctx.strokeStyle='rgba(255,0,229,0.3)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(dX+20,mg-20);ctx.lineTo(dX-20,H/2-30);ctx.lineTo(dX-20,H/2+30);ctx.lineTo(dX+20,H-mg+20);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText('DEMUX',dX,H/2+4);
+for(let c=0;c<nCh;c++){const y=mg+c*chSp,col=wlColor(wls[c]),oA=Math.abs(outs[c]);ctx.strokeStyle=col;ctx.lineWidth=1+oA*2;ctx.globalAlpha=0.3+oA*0.5;ctx.beginPath();ctx.moveTo(dX+20,y);ctx.lineTo(W-20,y);ctx.stroke();ctx.globalAlpha=1;ctx.fillStyle=col;ctx.font='10px monospace';ctx.textAlign='left';ctx.fillText(outs[c].toFixed(3),W-15,y+4)}}
+moduleInits.wdm=init})();
+
+// ======== MODULE 5: Optical Reservoir Computer ========
+(function(){
+let nVN=50,fbS=0.8,iG=0.3,nl='sin2',task='mackey-glass',rS=[],tS=[],pred=[],rW=[],trained=false,sL=200;
+function init(){trained=false;genTarget();runRes();buildC();buildO();draw()}
+function genTarget(){tS=[];if(task==='mackey-glass'){const tau=17,n=10,beta=0.2,gamma=0.1;let x=Array.from({length:tau+1},()=>0.9+Math.random()*0.2);for(let t=tau;t<sL+tau+100;t++){const xt=x[t],xtau=x[t-tau];x.push(xt+(beta*xtau/(1+Math.pow(xtau,n))-gamma*xt))}tS=x.slice(100,100+sL);const mn=Math.min(...tS),mx=Math.max(...tS);tS=tS.map(v=>(v-mn)/(mx-mn||1))}else{let y=[0],u=Array.from({length:sL},()=>Math.random()*0.5);for(let t=1;t<sL;t++){let yt=0.3*y[t-1]+0.05*y[t-1]*(t>=10?y.slice(t-10,t).reduce((a,b)=>a+b,0):0)+1.5*u[t-1]*(t>=10?u[t-10]:0)+0.1;y.push(Math.tanh(yt))}const mn=Math.min(...y),mx=Math.max(...y);tS=y.map(v=>(v-mn)/(mx-mn||1))}}
+function nlF(x){if(nl==='sin2')return Math.sin(x)**2;if(nl==='tanh')return Math.tanh(x);return 1/(1+Math.exp(-x))}
+function runRes(){rS=[];let ns=Array(nVN).fill(0);for(let t=0;t<sL;t++){const inp=tS[t]||0;const nw=[];for(let n=0;n<nVN;n++){const pv=n>0?nw[n-1]:ns[nVN-1]*fbS;nw.push(nlF(pv+iG*inp*((n%3===0)?1:(n%3===1)?-0.5:0.3)))}ns=nw;rS.push(nw.slice())}}
+function train(){const tL=Math.floor(sL*0.7),X=rS.slice(0,tL),y=tS.slice(1,tL+1),M=nVN,lam=0.001;const XtX=Array.from({length:M},()=>Array(M).fill(0)),Xty=Array(M).fill(0);for(let t=0;t<tL-1;t++)for(let i=0;i<M;i++){Xty[i]+=X[t][i]*(y[t]||0);for(let j=0;j<M;j++)XtX[i][j]+=X[t][i]*X[t][j]}for(let i=0;i<M;i++)XtX[i][i]+=lam;
+const A=XtX.map((r,i)=>[...r,Xty[i]]);for(let i=0;i<M;i++){let mr=i;for(let k=i+1;k<M;k++)if(Math.abs(A[k][i])>Math.abs(A[mr][i]))mr=k;[A[i],A[mr]]=[A[mr],A[i]];if(Math.abs(A[i][i])<1e-10)continue;for(let k=i+1;k<M;k++){const f=A[k][i]/A[i][i];for(let j=i;j<=M;j++)A[k][j]-=f*A[i][j]}}
+rW=Array(M).fill(0);for(let i=M-1;i>=0;i--){let s=A[i][M];for(let j=i+1;j<M;j++)s-=A[i][j]*rW[j];rW[i]=Math.abs(A[i][i])>1e-10?s/A[i][i]:0}
+pred=rS.map(s=>s.reduce((sum,v,i)=>sum+v*rW[i],0));trained=true}
+function nmse(){if(!trained)return Infinity;const ts=Math.floor(sL*0.7),tgt=tS.slice(ts+1),pr=pred.slice(ts);let mse=0,va=0;const mn=tgt.reduce((a,b)=>a+b,0)/tgt.length;for(let i=0;i<Math.min(tgt.length,pr.length);i++){mse+=(tgt[i]-pr[i])**2;va+=(tgt[i]-mn)**2}return va>0?mse/va:Infinity}
+function buildC(){const el=document.getElementById('reservoir-controls');let h='<h3>Reservoir Config</h3><div class="control-group"><label>Virtual Nodes: <span class="val" id="rvnv">'+nVN+'</span></label><input type="range" min="10" max="100" value="'+nVN+'" id="r-nn"></div><div class="control-group"><label>Feedback α: <span class="val" id="rfbv">'+fbS.toFixed(2)+'</span></label><input type="range" min="0" max="1000" value="'+(fbS*1000|0)+'" id="r-fb"></div><div class="control-group"><label>Input Gain γ: <span class="val" id="rigv">'+iG.toFixed(2)+'</span></label><input type="range" min="10" max="1000" value="'+(iG*1000|0)+'" id="r-ig"></div><div class="control-group"><label>Nonlinearity</label><select id="r-nl"><option value="sin2"'+(nl==='sin2'?' selected':'')+'>sin²(x) - MZM</option><option value="tanh"'+(nl==='tanh'?' selected':'')+'>tanh(x) - Saturable</option><option value="sigmoid"'+(nl==='sigmoid'?' selected':'')+'>Sigmoid - EO</option></select></div><div class="control-group"><label>Task</label><select id="r-task"><option value="mackey-glass"'+(task==='mackey-glass'?' selected':'')+'>Mackey-Glass (τ=17)</option><option value="narma"'+(task==='narma'?' selected':'')+'>NARMA-10</option></select></div><div class="separator"></div><button class="btn" id="r-run">Run Reservoir</button><button class="btn" id="r-train" style="margin-top:4px">Train Readout</button><button class="btn" id="r-rst" style="margin-top:4px">Reset</button><div class="separator"></div><div class="info-box"><strong>Optical Reservoir:</strong> A semiconductor laser with delayed feedback creates high-dimensional dynamics. Input is modulated onto the laser. Virtual nodes (time-multiplexed) form the reservoir. Only a linear readout is trained - achieving SOTA on chaotic time-series benchmarks.</div>';
+el.innerHTML=h;
+document.getElementById('r-nn').oninput=e=>{nVN=+e.target.value;document.getElementById('rvnv').textContent=nVN};
+document.getElementById('r-fb').oninput=e=>{fbS=+e.target.value/1000;document.getElementById('rfbv').textContent=fbS.toFixed(2)};
+document.getElementById('r-ig').oninput=e=>{iG=+e.target.value/1000;document.getElementById('rigv').textContent=iG.toFixed(2)};
+document.getElementById('r-nl').onchange=e=>{nl=e.target.value};
+document.getElementById('r-task').onchange=e=>{task=e.target.value;init()};
+document.getElementById('r-run').onclick=()=>{trained=false;genTarget();runRes();buildO();draw()};
+document.getElementById('r-train').onclick=()=>{train();buildO();draw()};
+document.getElementById('r-rst').onclick=init}
+function buildO(){const el=document.getElementById('reservoir-output'),nm=nmse();let h='<h3>Performance</h3><div class="stat"><span class="label">Nodes</span><span class="value">'+nVN+'</span></div><div class="stat"><span class="label">Split</span><span class="value">70/30</span></div><div class="stat"><span class="label">Trained</span><span class="value" style="color:'+(trained?'var(--green)':'var(--red)')+'">'+(trained?'Yes':'No')+'</span></div>';
+if(trained)h+='<div class="stat"><span class="label">NMSE (test)</span><span class="value" style="color:'+(nm<0.1?'var(--green)':nm<0.5?'var(--gold)':'var(--red)')+'">'+(nm<100?nm.toFixed(4):'∞')+'</span></div>';
+h+='<div class="separator"></div><h3>Reservoir Heatmap</h3><canvas id="r-hm" width="220" height="80" style="background:rgba(0,0,0,.3);border-radius:4px;width:100%"></canvas>';
+el.innerHTML=h;
+setTimeout(()=>{const hc=document.getElementById('r-hm');if(!hc||!rS.length)return;const x=hc.getContext('2d'),st=Math.max(1,Math.floor(rS.length/220)),ns=Math.max(1,Math.floor(nVN/80));for(let t=0;t<220&&t*st<rS.length;t++)for(let n=0;n<80&&n*ns<nVN;n++){const v=rS[t*st][n*ns]||0;x.fillStyle='rgb('+Math.round(v*255)+','+Math.round(v*100)+','+Math.round((1-v)*200)+')';x.fillRect(t,n,1,1)}},50)}
+function draw(){const canvas=document.getElementById('reservoir-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);const mg=40,pH=H/2-30,tE=Math.floor(sL*0.7);
+ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText('Target Signal & Prediction',mg,18);
+const bx=mg+(tE/sL)*(W-2*mg);ctx.strokeStyle='rgba(255,215,0,0.3)';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(bx,25);ctx.lineTo(bx,pH+25);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='rgba(255,215,0,0.4)';ctx.font='8px sans-serif';ctx.fillText('train',bx-30,30);ctx.fillText('test',bx+5,30);
+ctx.strokeStyle='rgba(0,229,255,0.7)';ctx.lineWidth=1.5;ctx.beginPath();for(let t=0;t<sL;t++){const x=mg+(t/sL)*(W-2*mg),y=25+pH-tS[t]*pH*0.9;t===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
+if(trained&&pred.length){ctx.strokeStyle='rgba(255,0,229,0.8)';ctx.lineWidth=1.5;ctx.beginPath();for(let t=0;t<pred.length;t++){const x=mg+(t/sL)*(W-2*mg),y=25+pH-Math.max(0,Math.min(1,pred[t]))*pH*0.9;t===0?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke()}
+ctx.fillStyle='rgba(0,229,255,0.7)';ctx.fillRect(W-120,10,10,3);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='8px sans-serif';ctx.fillText('Target',W-105,14);
+if(trained){ctx.fillStyle='rgba(255,0,229,0.8)';ctx.fillRect(W-120,20,10,3);ctx.fillStyle='rgba(255,255,255,0.5)';ctx.fillText('Predicted',W-105,24)}
+const bY=H/2+20;ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='10px sans-serif';ctx.textAlign='left';ctx.fillText('Reservoir Activity (nodes x time)',mg,bY);
+if(rS.length){const pW=W-2*mg,pH2=H-bY-30,tSt=Math.max(1,Math.floor(rS.length/pW)),nSt=Math.max(1,Math.floor(nVN/pH2));for(let px=0;px<pW;px++){const t=Math.min(px*tSt,rS.length-1);for(let py=0;py<pH2;py++){const n=Math.min(py*nSt,nVN-1),v=rS[t][n]||0;ctx.fillStyle='rgba('+Math.round(v*200+55)+','+Math.round(v*50)+','+Math.round((1-v)*200+55)+',0.8)';ctx.fillRect(mg+px,bY+10+py,1,1)}}}}
+moduleInits.reservoir=init})();
+
+// ======== MODULE 6: Photonic vs Digital Arena ========
+(function(){
+let mS=7,prec=8,bS=32,ic=400;
+const accs=[
+{name:'NVIDIA H100',type:'digital',eMAC:0.5,lat:10,tops:990,tdp:700,col:'#76b900'},
+{name:'NVIDIA B200',type:'digital',eMAC:0.3,lat:8,tops:2250,tdp:1000,col:'#4d7a00'},
+{name:'Google TPU v5e',type:'digital',eMAC:0.4,lat:12,tops:393,tdp:250,col:'#4285f4'},
+{name:'Lightmatter M1000',type:'photonic',eMAC:0.02,lat:0.5,tops:4000,tdp:100,col:'#00e5ff'},
+{name:'Q.ANT NPU 2',type:'photonic',eMAC:0.03,lat:0.8,tops:2500,tdp:80,col:'#ff00e5'},
+{name:'Intel Photonic AI',type:'photonic',eMAC:0.05,lat:1.2,tops:1500,tdp:120,col:'#ffd700'}];
+function init(){buildC();buildO();draw()}
+function scaled(a){const ps=prec/8,ss=mS/7,bs=bS/32;return{tops:a.tops*(8/prec)/(1+Math.log2(Math.max(ss,1))*0.3),lat:a.lat*ps*(1+ss*0.1)*(1+bs*0.05),en:a.eMAC*ps*(1+ss*0.05),thr:a.tops*1e12*(8/prec)/(1+Math.log2(Math.max(ss,1))*0.3)/(mS*1e9*2)*bS}}
+function buildC(){const el=document.getElementById('arena-controls');let h='<h3>Workload</h3><div class="control-group"><label>Model: <span class="val" id="amsv">'+mS+'B</span></label><input type="range" min="1" max="70" value="'+mS+'" id="a-ms"></div><div class="control-group"><label>Precision</label><select id="a-pr"><option value="1"'+(prec===1?' selected':'')+'>1-bit (analog)</option><option value="4"'+(prec===4?' selected':'')+'>4-bit</option><option value="8"'+(prec===8?' selected':'')+'>8-bit</option><option value="16"'+(prec===16?' selected':'')+'>16-bit</option></select></div><div class="control-group"><label>Batch: <span class="val" id="absv">'+bS+'</span></label><input type="range" min="1" max="256" value="'+bS+'" id="a-bs"></div><div class="separator"></div><h3>Accelerators</h3>';
+accs.forEach(a=>{h+='<div style="display:flex;align-items:center;gap:6px;margin:3px 0"><div style="width:8px;height:8px;border-radius:50%;background:'+a.col+'"></div><span style="font-size:10px;color:'+a.col+'">'+a.name+'</span><span class="tag">'+a.type+'</span></div>'});
+h+='<div class="separator"></div><div class="info-box"><strong>Key Insight:</strong> Photonic accelerators do matrix multiply at the speed of light (~0.5ns vs ~10ns). Energy per MAC is 10-25x lower. The ADC/DAC bottleneck limits analog precision to ~4-8 bits.</div>';
+el.innerHTML=h;
+document.getElementById('a-ms').oninput=e=>{mS=+e.target.value;document.getElementById('amsv').textContent=mS+'B';buildO();draw()};
+document.getElementById('a-pr').onchange=e=>{prec=+e.target.value;buildO();draw()};
+document.getElementById('a-bs').oninput=e=>{bS=+e.target.value;document.getElementById('absv').textContent=bS;buildO();draw()}}
+function buildO(){const el=document.getElementById('arena-output');let h='<h3>Results</h3>';
+accs.forEach(a=>{const m=scaled(a);h+='<div style="margin-bottom:8px;padding:6px;background:rgba('+(a.type==='photonic'?'0,229,255':'255,255,255')+',0.03);border-radius:4px;border-left:3px solid '+a.col+'"><div style="font-size:10px;font-weight:700;color:'+a.col+';margin-bottom:3px">'+a.name+'</div><div class="stat"><span class="label">TOPS</span><span class="value">'+m.tops.toFixed(0)+'</span></div><div class="stat"><span class="label">Latency (ns)</span><span class="value">'+m.lat.toFixed(1)+'</span></div><div class="stat"><span class="label">fJ/MAC</span><span class="value">'+m.en.toFixed(3)+'</span></div><div class="stat"><span class="label">tok/s</span><span class="value">'+(m.thr>1000?(m.thr/1000).toFixed(1)+'k':m.thr.toFixed(0))+'</span></div></div>'});
+el.innerHTML=h}
+function draw(){const canvas=document.getElementById('arena-canvas'),ctx=canvas.getContext('2d'),W=canvas.width,H=canvas.height;ctx.clearRect(0,0,W,H);
+const mg={t:40,r:40,b:60,l:70},pW=W-mg.l-mg.r,pH=H-mg.t-mg.b;
+const ms=accs.map(a=>({...a,m:scaled(a)}));const mxE=Math.max(...ms.map(m=>m.m.en))*1.2,mxT=Math.max(...ms.map(m=>m.m.thr))*1.2;
+ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(mg.l,mg.t);ctx.lineTo(mg.l,H-mg.b);ctx.lineTo(W-mg.r,H-mg.b);ctx.stroke();
+for(let i=0;i<=5;i++){const y=mg.t+(i/5)*pH,x=mg.l+(i/5)*pW;ctx.strokeStyle='rgba(255,255,255,0.05)';ctx.beginPath();ctx.moveTo(mg.l,y);ctx.lineTo(W-mg.r,y);ctx.stroke();ctx.beginPath();ctx.moveTo(x,mg.t);ctx.lineTo(x,H-mg.b);ctx.stroke()}
+ctx.fillStyle='rgba(255,255,255,0.5)';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText('Energy/MAC (fJ) — Lower=Better →',W/2,H-10);
+ctx.save();ctx.translate(15,H/2);ctx.rotate(-Math.PI/2);ctx.fillText('Throughput (tok/s) — Higher=Better →',0,0);ctx.restore();
+ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='bold 12px sans-serif';ctx.fillText(mS+'B model, '+prec+'-bit, batch='+bS,W/2,20);
+ms.forEach(a=>{const x=mg.l+(1-a.m.en/mxE)*pW,y=mg.t+(1-a.m.thr/mxT)*pH,r=a.type==='photonic'?14:10;
+ctx.save();ctx.shadowColor=a.col;ctx.shadowBlur=a.type==='photonic'?20:10;ctx.fillStyle=a.col+'40';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+ctx.strokeStyle=a.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();
+ctx.fillStyle=a.col;ctx.font='9px sans-serif';ctx.textAlign='center';ctx.fillText(a.name,x,y-r-6)});
+ctx.fillStyle='rgba(0,255,136,0.3)';ctx.font='11px sans-serif';ctx.textAlign='right';ctx.fillText('★ Better',W-mg.r-5,mg.t+15)}
+moduleInits.arena=init})();
+
+// === BOOT ===
+window.addEventListener('load',()=>{resizeCanvases();switchModule('mzi')});
+window.addEventListener('resize',()=>{resizeCanvases();if(moduleInits[activeModule])moduleInits[activeModule]()});
+</script>
+</body>
+</html>
